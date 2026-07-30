@@ -31,7 +31,7 @@ public class SQLTransactionRepository implements ITransactionRepository{
     }
     @Override
     public List<Transaction> findAll() {
-        return jdbcTemplate.query("SELECT * from transactions ORDER BY txn_timestamp DESC",);
+        return jdbcTemplate.query("SELECT * from transactions ORDER BY txn_timestamp DESC",rowMapper);
     }
 
     @Override
@@ -42,22 +42,26 @@ public class SQLTransactionRepository implements ITransactionRepository{
     @Override
     public int save(Transaction transaction) {
         KeyHolder keyHolder=new GeneratedKeyHolder();
-        String sql="INSERT INTO transactions(customer_id,amount,txn_country,txn_timestamp,status)" +"values(?,?,?,?,?)")
-                jdbcTemplate.update(Connection connection ->{
-                    PreparedStatement ps= connection.prepareStatement(sql);
-                    ps.setInt(1,transaction.getCustomerId());
-                    ps.setBigDecimal(2,transaction.getAmount());
-                    ps.setString(3,transaction.getTxnCountry());
-                    ps.setTimestamp(4, Timestamp.valueOf(transaction.getTxtTimeStamp()));
-                    ps.setString(5,transaction.getStatus());
+        String sql = "INSERT INTO transactions(customer_id,amount,txn_country,txn_timestamp,status) "
+                + "VALUES(?,?,?,?,?)";
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps= connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS);
+            ps.setInt(1,transaction.getCustomerId());
+            ps.setBigDecimal(2,transaction.getAmount());
+            ps.setString(3,transaction.getTxnCountry());
+            ps.setTimestamp(4, Timestamp.valueOf(transaction.getTxtTimeStamp()));
+            ps.setString(5,transaction.getStatus());
+            return ps;
 
 
-                },keyHolder);
+        },keyHolder);
         return keyHolder.getKey().intValue();
     }
 
     @Override
     public void updateStatus(int id, String status) {
-
+        String sql="UPDATE transactions SET status =? WHERE id=?";
+        jdbcTemplate.update(sql,status,id);
     }
 }
+
